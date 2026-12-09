@@ -81,7 +81,10 @@ class ReminderService(
             drafts.entries.removeIf { !it.value.at.isAfter(now) }
             if (text.length > 2000) return@synchronized ReminderReply(ReplyKind.TOO_LONG)
             if (invalidClock(text)) return@synchronized ReminderReply(ReplyKind.NO_DATE)
-            if (unsupportedSyntax.containsMatchIn(text) || embeddedZone.containsMatchIn(text)) {
+            if (unsupportedSyntax.containsMatchIn(text) ||
+                embeddedZone.containsMatchIn(text) ||
+                trailingUtcOffset.containsMatchIn(text)
+            ) {
                 return@synchronized ReminderReply(ReplyKind.UNSUPPORTED)
             }
 
@@ -179,6 +182,14 @@ class ReminderService(
                 "(?i)(?<![\\p{L}])(?:between|между)\\s+\\d|" +
                     "(?<![\\p{L}])(?:daily|weekly|monthly|yearly|annually|ежедневно|еженедельно|ежемесячно|ежегодно)\\s+" +
                     "(?:(?:at|в)\\s+\\d|today\\b|tomorrow\\b|next\\b|завтра\\b|\\d)",
+            )
+
+        // Match standalone offsets after a clock at a phrase boundary.
+        val trailingUtcOffset =
+            Regex(
+                "(?i)(?<![\\p{L}\\d])\\d{1,2}(?:(?::\\d{2}){1,2}(?:\\s*[ap]\\.?m\\.?)?|\\s*[ap]\\.?m\\.?)" +
+                    "\\s*(?:[\\[(]\\s*)?(?:Z|[+−-]\\d{2}(?::?\\d{2})?)" +
+                    "(?=\\s*(?:$|[)\\]]|[.,!?](?:\\s|$)))",
             )
         val embeddedZone =
             Regex(

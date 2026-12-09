@@ -255,9 +255,38 @@ class ReminderServiceTest {
         assertTrue(scheduler.tasks.isEmpty())
     }
 
-    @Test
-    fun `ordinary parenthesized title text remains allowed`() {
-        val reply = service.draft(1, "Call Alice tomorrow at 7pm (office)")
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "Call Alice tomorrow at 19:00 +02",
+            "Call Alice tomorrow at 19:00 -05",
+            "Call Alice tomorrow at 19:00 [Z]",
+            "Call Alice tomorrow at 19:00 Z",
+            "Call Alice tomorrow at 7pm +02",
+            "Позвонить Алисе завтра в 19:00 [−05]",
+        ],
+    )
+    fun `trailing UTC offsets never produce a confirmable draft`(text: String) {
+        ReminderService(clock, ZoneId.of("Europe/Berlin"), scheduler) { _, _ -> }.use { berlinService ->
+            assertEquals(ReplyKind.PREVIEW, berlinService.draft(1, "Call Bob tomorrow at 8pm").kind)
+
+            assertEquals(ReplyKind.UNSUPPORTED, berlinService.draft(1, text).kind)
+            assertEquals(ReplyKind.NO_DRAFT, berlinService.confirm(1).kind)
+            assertTrue(scheduler.tasks.isEmpty())
+        }
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = [
+            "Call Alice tomorrow at 7pm (office)",
+            "Call Alice tomorrow at 7pm (room Z)",
+            "Call Alice tomorrow at 7pm +02 guests",
+            "Call Alice tomorrow at 7pm +02.5 hours",
+        ],
+    )
+    fun `ordinary title text after a clock remains allowed`(text: String) {
+        val reply = service.draft(1, text)
 
         assertEquals(ReplyKind.PREVIEW, reply.kind)
         assertEquals(Instant.parse("2026-11-02T19:00:00Z"), reply.reminder!!.at)
