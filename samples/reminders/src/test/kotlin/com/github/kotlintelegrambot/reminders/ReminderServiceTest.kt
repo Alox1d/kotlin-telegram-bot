@@ -264,6 +264,9 @@ class ReminderServiceTest {
             "Call Alice tomorrow at 19:00 Z",
             "Call Alice tomorrow at 7pm +02",
             "Позвонить Алисе завтра в 19:00 [−05]",
+            "Call Alice tomorrow at 19.30 +02",
+            "Call Alice tomorrow at 19.00 [Z]",
+            "Позвонить Алисе завтра в 19.30 [−05]",
         ],
     )
     fun `trailing UTC offsets never produce a confirmable draft`(text: String) {
@@ -283,6 +286,7 @@ class ReminderServiceTest {
             "Call Alice tomorrow at 7pm (room Z)",
             "Call Alice tomorrow at 7pm +02 guests",
             "Call Alice tomorrow at 7pm +02.5 hours",
+            "Call Alice tomorrow at 19.00 +02 guests",
         ],
     )
     fun `ordinary title text after a clock remains allowed`(text: String) {
@@ -290,6 +294,16 @@ class ReminderServiceTest {
 
         assertEquals(ReplyKind.PREVIEW, reply.kind)
         assertEquals(Instant.parse("2026-11-02T19:00:00Z"), reply.reminder!!.at)
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = ["Call Alice on 19.12 +02", "Call Alice on 19.12.2026 +02", "Call Alice on 2026-12-19 +02"])
+    fun `dotted dates are not interpreted as clocks followed by offsets`(text: String) {
+        val result = service.draft(1, text)
+
+        assertEquals(ReplyKind.PREVIEW, result.kind)
+        assertEquals(Instant.parse("2026-12-19T10:00:00Z"), result.reminder!!.at)
+        assertEquals("Call Alice +02", result.reminder.title)
     }
 
     @Test

@@ -185,9 +185,11 @@ class ReminderService(
             )
 
         // Match standalone offsets after a clock at a phrase boundary.
+        // For dotted clocks, only use minutes that cannot be a month in a dotted date.
         val trailingUtcOffset =
             Regex(
-                "(?i)(?<![\\p{L}\\d])\\d{1,2}(?:(?::\\d{2}){1,2}(?:\\s*[ap]\\.?m\\.?)?|\\s*[ap]\\.?m\\.?)" +
+                "(?i)(?<![\\p{L}\\d])(?:\\d{1,2}(?:(?::\\d{2}){1,2}(?:\\s*[ap]\\.?m\\.?)?|\\s*[ap]\\.?m\\.?)|" +
+                    "(?<!\\d\\.)(?:[01]?\\d|2[0-3])\\.(?:00|1[3-9]|[2-5]\\d))" +
                     "\\s*(?:[\\[(]\\s*)?(?:Z|[+−-]\\d{2}(?::?\\d{2})?)" +
                     "(?=\\s*(?:$|[)\\]]|[.,!?](?:\\s|$)))",
             )
